@@ -160,6 +160,17 @@ Full definition: [`docs/QUALITY_COMMAND.md`](docs/QUALITY_COMMAND.md)
 | `MEDIUM` | Full Before / During / After | Pure function, UI component, utility |
 | `HIGH` | Full format + security section | Auth, money, data, privacy, migrations |
 
+**Practice mode — hands-on vs theoretical:**
+
+Before depth, before code, the agent classifies whether the concept needs practice or just reading.
+
+| Mode | When the agent uses it | What happens |
+|---|---|---|
+| `HANDS-ON` | Runtime behaviour, state machines, timing, HIGH weight tasks, any concept you misunderstood before | Agent gives you a **pre-code exercise** first — draw the states, trace the data flow, answer a question. Waits for your attempt. Then shows the code. Then gives the break exercise. |
+| `THEORETICAL` | Simple one-rule concept, already owned in a previous task, LOW weight mechanical change | Agent explains once, clearly. No pre-code exercise. Concept appears in the check questions. |
+
+Default when unsure: **HANDS-ON**. A redundant exercise costs five minutes. A gap costs hours in production.
+
 **Override the depth when you need to:**
 
 | Command | What it does |
@@ -173,10 +184,17 @@ Full definition: [`docs/QUALITY_COMMAND.md`](docs/QUALITY_COMMAND.md)
 **What the full format covers:**
 
 ```
+PRACTICE MODE (always first)
+  - Classify: HANDS-ON or THEORETICAL
+  - HANDS-ON: pre-code exercise before any code is shown,
+    break-and-understand exercise after
+  - THEORETICAL: explain once, include in check questions
+
 BEFORE
   1. The problem — real user scenario, not developer jargon
   2. Why it matters — one concrete production failure
   3. The concept — plain English, domain analogy, runtime rule
+     [HANDS-ON: pre-code exercise runs here — wait for attempt]
   4. Recommended approach — why right for this stage
   5. Alternative and tradeoffs — honest comparison table
   6. Architecture — text diagram, what breaks if removed
@@ -197,7 +215,7 @@ AFTER
   - NFR audit results
   - What is incomplete — honest list with upgrade triggers
 
-BREAK-AND-UNDERSTAND
+BREAK-AND-UNDERSTAND (HANDS-ON tasks only)
   - One specific break: file, line, change, failure message,
     production risk, revert command
   - Agent stops and waits for you to report back
