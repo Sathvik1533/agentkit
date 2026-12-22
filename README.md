@@ -13,7 +13,7 @@
 
 **Without this:** every agent session starts from zero. The agent goes straight to the happy path, skips error states, skips accessibility, skips security checks, and produces code that works in development but breaks in production.
 
-**With this:** every agent session starts from production standards. The agent classifies the feature, runs the right quality checks, teaches you what it is building and why, and produces an evidence file that a reviewer can read without asking any questions.
+**With this:** every agent session starts from production standards. The agent classifies the feature, estimates the time, runs the right quality checks, teaches you at the right depth for that specific task, and produces an evidence file that a reviewer can read without asking any questions.
 
 ---
 
@@ -21,79 +21,56 @@
 
 ```
 agentkit/
-├── README.md                        ← you are here — humans and agents read this first
-├── AGENTS.md                        ← copy to any project root — all agents read this on startup
+├── README.md                        ← you are here
+├── AGENTS.md                        ← copy to any project root
 ├── install.sh                       ← bootstrap any new project in 30 seconds
 │
 ├── commands/
-│   ├── quality.md                   ← /quality command — NFR audit before review
-│   └── explain.md                   ← /explain command — teaching format for any task
+│   ├── quality.md                   ← /quality — NFR audit before review
+│   └── explain.md                   ← /explain — adaptive teaching format
 │
 └── docs/
-    ├── QUALITY_COMMAND.md           ← full /quality definition with all NFR sections
-    ├── REUSABLE_PROMPT.md           ← paste this into any agent session on any project
+    ├── QUALITY_COMMAND.md           ← full /quality definition, all NFR sections
+    ├── REUSABLE_PROMPT.md           ← paste into any agent session on any project
     ├── TEACHING_FORMAT.md           ← full /explain teaching format reference
-    └── SLASH_COMMANDS_GUIDE.md      ← how to create your own custom slash commands
+    └── SLASH_COMMANDS_GUIDE.md      ← how to create your own slash commands
 ```
 
 ---
 
-## Quickstart
-
-Pick the method that fits your situation.
-
----
+## Quickstart — 3 ways to use this
 
 ### Method 1 — New project (recommended)
 
-Run this once at the root of any new project repo:
+Run once at the root of any new project repo:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/install.sh | bash
 ```
 
-**What it does:**
-- Creates `docs/agent-standards/` with all quality and prompt files
-- Creates `docs/handoff/evidence/` where evidence files go
-- Creates or updates `AGENTS.md` with agentkit reference
-- Creates `.cursorrules` so Cursor picks up `/quality` and `/explain`
-- Creates `.github/copilot-instructions.md` so GitHub Copilot picks up the commands
-- Updates `~/.kiro/steering/commands/` if Kiro is installed
+Sets up `docs/agent-standards/`, `AGENTS.md`, `.cursorrules`,
+`.github/copilot-instructions.md`, and Kiro steering commands.
+Every agent that opens the project picks up the standards automatically.
 
-After this, every agent that opens the project picks up the standards automatically — no paste needed.
-
----
-
-### Method 2 — Existing project (paste once)
-
-Open any coding agent. Paste this at the very start of the session:
+### Method 2 — Any agent session (paste once)
 
 ```
-Read the following file and follow every instruction in it for this session:
-https://raw.githubusercontent.com/Sathvik1533/agentkit/main/docs/REUSABLE_PROMPT.md
+Read https://raw.githubusercontent.com/Sathvik1533/agentkit/main/docs/REUSABLE_PROMPT.md
+and follow every instruction in it for this session.
 
-Project: [your project name and what it does in one sentence]
-Task:    [task ID and what this specific task does]
+Project: [name and what it does]
+Task:    [task ID and what it does]
 Stack:   [language / framework / platform]
 ```
 
-The agent fetches the standards, self-configures, and immediately works to production standards.
-
----
-
 ### Method 3 — Kiro globally (once per machine)
-
-Run this once on any machine that uses Kiro. After this, `/quality` and `/explain` are available in every Kiro session on this machine, in every project, forever — no paste needed.
 
 ```bash
 mkdir -p ~/.kiro/steering/commands
-
 curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/commands/quality.md \
   -o ~/.kiro/steering/commands/quality.md
-
 curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/commands/explain.md \
   -o ~/.kiro/steering/commands/explain.md
-
 curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/docs/TEACHING_FORMAT.md \
   -o ~/.kiro/steering/teaching-mode.md
 ```
@@ -104,43 +81,34 @@ curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/docs/TEACH
 
 ### `/quality [task ID]`
 
-**What it does:** runs a beyond-happy-path NFR audit on a feature before it goes to review.
+Runs a beyond-happy-path NFR audit before any task goes to review.
 
-**Why it exists:** coding agents default to the happy path. They build the feature, it works when everything goes right, and they mark it done. This command forces the agent to check every state that actually matters in production — offline, error, timeout, duplicate submission, accessibility, tenant isolation, credential safety.
+Coding agents default to the happy path. This command forces a check
+of every state that matters in production: offline, error, timeout,
+duplicate submission, accessibility, tenant isolation, credential safety.
 
-**How it works:** the command is dynamic. It does not run the same checklist on every feature. It classifies the feature type first, then runs only the relevant sections.
-
-**Feature types:**
+**Dynamic — classifies the feature type first, then runs only relevant sections:**
 
 | Type | What it means |
 |---|---|
 | `PURE-LOGIC` | Function with no UI, no network, no storage |
 | `UI-COMPONENT` | Renders something the user sees |
 | `API-CLIENT` | Calls an external service |
-| `AUTH-FLOW` | Touches login, tokens, sessions, credentials |
+| `AUTH-FLOW` | Login, tokens, sessions, credentials |
 | `BACKGROUND` | Job, poller, sync, scheduler |
 | `INFRA` | Config, CI, build, migration |
 
-**NFR sections it runs:**
-
 | Section | Applies to | What it checks |
 |---|---|---|
-| A — Feature-level | Every feature, always | Input validation at runtime, fail-closed, named constants, user-safe errors, shortcuts documented |
-| B — UI states | UI-COMPONENT | Loading, empty, error, offline, retry, accessibility, responsive layout, navigation safety |
+| A — Feature-level | Every feature | Input validation at runtime, fail-closed, named constants, safe errors, shortcuts documented |
+| B — UI states | UI-COMPONENT | Loading, empty, error, offline, retry, accessibility, responsive, navigation safety |
 | C — API reliability | API-CLIENT | Timeout, network drop, 5xx, 429 backoff, unexpected shape, duplicate submission, lifecycle |
 | D — Auth safety | AUTH-FLOW | Expired token, revoked session, no credential logging, session restore, token refresh, tenant isolation |
 | E — Job safety | BACKGROUND | Bounded concurrency, explicit timeout, idempotent, retry backoff, durable state, user isolation |
-| F — Production | All (flag if affected) | CI pipeline, test coverage, performance, security, release readiness, rollback plan |
+| F — Production | All (flag if affected) | CI, test coverage, performance, security, release readiness, rollback plan |
 
-**For each item the agent states:**
-- `COVERED` — handled, with the exact file, line, or test name
-- `N/A` — does not apply, with one sentence explaining why
-- `OPEN` — not handled, with the risk if shipped as-is
-- `DEFERRED` — acceptable gap now, with the milestone or trigger that will close it
-
-**Verdict:** `READY FOR REVIEW` or `BLOCKED` — if blocked, the agent lists what must be fixed and asks the owner before deciding anything.
-
-**Runs automatically:** at the end of every MEDIUM and HIGH weight task, before the evidence file is written.
+**Verdict:** `READY FOR REVIEW` or `BLOCKED`.
+Runs automatically at the end of every MEDIUM and HIGH weight task.
 
 Full definition: [`docs/QUALITY_COMMAND.md`](docs/QUALITY_COMMAND.md)
 
@@ -148,83 +116,92 @@ Full definition: [`docs/QUALITY_COMMAND.md`](docs/QUALITY_COMMAND.md)
 
 ### `/explain [task ID] [optional modifier]`
 
-**What it does:** teaches you the feature before the agent touches any code.
+Teaches you the feature at the right depth and speed for that specific task.
+Not every task gets the same treatment. Depth and speed adapt to priority.
 
-**Why it exists:** coding agents write code without explanation. You end up with a codebase that works but that you do not own — you cannot explain it, you cannot change it confidently, and you cannot catch it when it goes wrong. This command forces the agent to teach first, then build.
+**How priority is decided — four factors, in order:**
 
-**Depth follows task weight automatically:**
+1. **Deadline pressure** — if time is tight, LOW and already-understood MEDIUM
+   tasks get a one-paragraph summary and move on. No ceremony.
 
-| Weight | Depth | When |
-|---|---|---|
-| `LOW` | One paragraph summary | Rename, config, constant |
-| `MEDIUM` | Full Before / During / After | Pure function, UI component, utility |
-| `HIGH` | Full format + security section | Auth, money, data, privacy, migrations |
+2. **Task weight** — LOW / MEDIUM / HIGH based on production risk.
 
-**Practice mode — hands-on vs theoretical:**
+3. **Practice mode** — HANDS-ON (you do something before seeing the code)
+   or THEORETICAL (reading is enough). Concepts involving runtime behaviour,
+   state machines, auth, or money are always HANDS-ON.
 
-Before depth, before code, the agent classifies whether the concept needs practice or just reading.
+4. **Concept ownership** — if you already own the concept from a previous task,
+   the agent says so and skips the explanation. No repeating things you know.
 
-| Mode | When the agent uses it | What happens |
-|---|---|---|
-| `HANDS-ON` | Runtime behaviour, state machines, timing, HIGH weight tasks, any concept you misunderstood before | Agent gives you a **pre-code exercise** first — draw the states, trace the data flow, answer a question. Waits for your attempt. Then shows the code. Then gives the break exercise. |
-| `THEORETICAL` | Simple one-rule concept, already owned in a previous task, LOW weight mechanical change | Agent explains once, clearly. No pre-code exercise. Concept appears in the check questions. |
+**Time estimate — always given before starting:**
 
-Default when unsure: **HANDS-ON**. A redundant exercise costs five minutes. A gap costs hours in production.
+Before any explanation or code, the agent states:
+- Estimated time for this task end-to-end
+- How much of that is implementation vs CI waiting vs teaching
+- Which parts you can do in parallel (if any)
 
-**Override the depth when you need to:**
+This lets you decide: go deep now, or move fast and come back.
+
+**Depth levels:**
+
+| Weight + Situation | What the agent does |
+|---|---|
+| LOW, any | One paragraph. Key facts only. Move on. |
+| MEDIUM, concept already owned | Skip teaching. Pre-build report + implement. |
+| MEDIUM, concept new | Full Before/During/After. One HANDS-ON exercise. |
+| HIGH, any | Full format + security section. Two exercises minimum. Slow down. |
+| Deadline critical | Flag it. Ask: "Go fast (implement only) or go deep (teach + implement)?" Wait for answer. |
+
+**Override modifiers:**
 
 | Command | What it does |
 |---|---|
-| `/explain K2` | Weight decides depth automatically |
-| `/explain K2 deep` | Full deep dive regardless of weight |
-| `/explain K2 concept` | Concept explanation only |
+| `/explain K2` | Adapts automatically |
+| `/explain K2 deep` | Full deep dive regardless of weight or deadline |
+| `/explain K2 fast` | Pre-build report + implement only, no teaching |
+| `/explain K2 concept` | Concept section only |
 | `/explain K2 arch` | Architecture diagram only |
 | `/explain K2 nfr` | NFR audit only |
 
-**What the full format covers:**
+**What the full format covers (MEDIUM and HIGH):**
 
 ```
-PRACTICE MODE (always first)
-  - Classify: HANDS-ON or THEORETICAL
-  - HANDS-ON: pre-code exercise before any code is shown,
-    break-and-understand exercise after
-  - THEORETICAL: explain once, include in check questions
+TIME ESTIMATE (always first)
+  - Total time for this task
+  - Implementation / teaching / CI split
+  - What you can do in parallel
+
+PRACTICE MODE
+  - HANDS-ON: pre-code exercise before any code
+    "Draw the states." "Trace this flow." "Answer: what if X?"
+    Wait for attempt. Correct. Then show code. Then break exercise.
+  - THEORETICAL: explain once, appear in check questions
 
 BEFORE
-  1. The problem — real user scenario, not developer jargon
+  1. The problem — real user scenario
   2. Why it matters — one concrete production failure
   3. The concept — plain English, domain analogy, runtime rule
      [HANDS-ON: pre-code exercise runs here — wait for attempt]
-  4. Recommended approach — why right for this stage
-  5. Alternative and tradeoffs — honest comparison table
+  4. Recommended approach
+  5. Alternative and tradeoffs
   6. Architecture — text diagram, what breaks if removed
 
-DURING (for each file)
-  - Importance — what is missing from user experience without it
-  - What it does — one paragraph, no code
-  - Data flow — step-by-step recipe with failure paths shown
-  - What can go wrong — real failure modes
-  - How we prevent it — exact checks and what they return
-  - NFR coverage — which items this file addresses
-  - Test cases — automated + real-world scenario
+DURING (per file)
+  Importance / What it does / Data flow /
+  What can go wrong / How we prevent it /
+  NFR coverage / Test cases
 
 AFTER
-  - What changed — exact file paths
-  - How to run — exact commands, real output pasted
-  - Production requirement covered
-  - NFR audit results
-  - What is incomplete — honest list with upgrade triggers
+  What changed / How to run / Production requirement /
+  NFR audit / Actual output / What is incomplete /
+  Evidence file checklist
 
-BREAK-AND-UNDERSTAND (HANDS-ON tasks only)
-  - One specific break: file, line, change, failure message,
-    production risk, revert command
-  - Agent stops and waits for you to report back
+BREAK-AND-UNDERSTAND (HANDS-ON only)
+  One specific break. Wait for report.
 
 CHECK MY UNDERSTANDING
-  - Three questions: concept, decision, ownership
-  - Agent waits for your answers
-  - Corrects gaps without judgment
-  - Never marks a concept understood without a correct answer
+  Three questions. Wait for answers.
+  Level 1: Concept. Level 2: Decision. Level 3: Ownership.
 ```
 
 Full definition: [`commands/explain.md`](commands/explain.md)
@@ -233,95 +210,83 @@ Full definition: [`commands/explain.md`](commands/explain.md)
 
 ## The reusable prompt
 
-The complete prompt to paste into any agent is in [`docs/REUSABLE_PROMPT.md`](docs/REUSABLE_PROMPT.md).
+Full prompt: [`docs/REUSABLE_PROMPT.md`](docs/REUSABLE_PROMPT.md)
 
-Fill in three fields:
-- `Project:` — what the project does in one sentence
-- `Task:` — what this specific task does
-- `Stack:` — language, framework, platform
+Fill in three fields: `Project:` · `Task:` · `Stack:`
 
-The agent will weight the task, classify the feature type, apply the right depth of explanation, run `/quality` before marking anything done, and produce a complete evidence file for review.
+The agent will estimate time, classify weight and feature type, adapt
+teaching depth to priority, run `/quality` at the end, and produce
+a complete evidence file for review.
 
 ---
 
 ## How to create your own slash commands
 
-Every slash command in agentkit is a plain markdown file. The agent reads it and follows the instructions. The pattern:
+A slash command is a markdown file. The agent reads it and follows it.
 
 ```markdown
 # /commandname
 
 Trigger: user types /commandname
-Meaning: one sentence on what this command does
+Meaning: one sentence
 
 ## What to do when triggered
-
-Step 1 — classify or identify something first
-Step 2 — run only the checks relevant to what was classified
-Step 3 — produce output in this exact format: [define the format]
-Step 4 — verdict and next action
-
-## Waiting rules
-State when the agent stops and waits for the user.
-Never let the agent make irreversible decisions alone.
+Step 1 — classify first
+Step 2 — run only relevant checks
+Step 3 — produce output in this exact format
+Step 4 — verdict, wait for owner if decision needed
 ```
-
-**To wire it into each agent:**
 
 | Agent | Where to put it |
 |---|---|
 | Kiro (global) | `~/.kiro/steering/commands/yourcommand.md` |
 | Kiro (project) | `.kiro/steering/commands/yourcommand.md` |
-| Claude Code | Add one line to `CLAUDE.md`: `Custom command /name: see docs/agent-standards/commands/name.md` |
-| Codex | Add one line to `AGENTS.md`: `When user types /name, follow docs/agent-standards/commands/name.md` |
-| Cursor | Add one line to `.cursorrules`: `When I type /name, follow docs/agent-standards/commands/name.md exactly.` |
-| GitHub Copilot | Add one line to `.github/copilot-instructions.md` |
-| ChatGPT / any agent | Paste the command file contents into the first message |
+| Claude Code | One line in `CLAUDE.md` |
+| Codex | One line in `AGENTS.md` |
+| Cursor | One line in `.cursorrules` |
+| GitHub Copilot | One line in `.github/copilot-instructions.md` |
+| ChatGPT / any agent | Paste file contents into first message |
 
-Full guide with examples: [`docs/SLASH_COMMANDS_GUIDE.md`](docs/SLASH_COMMANDS_GUIDE.md)
+Full guide: [`docs/SLASH_COMMANDS_GUIDE.md`](docs/SLASH_COMMANDS_GUIDE.md)
 
 ---
 
 ## Evidence files and Claude review
 
-Every task this system produces includes an evidence file at `docs/handoff/evidence/<ID>.md`.
+Every task produces `docs/handoff/evidence/<ID>.md`.
 
-**Why this matters:** Claude (and any reviewer) works after a session reset with no memory of previous sessions. The evidence file must let Claude review the work cold — without asking any questions.
+Claude reviews after a session reset with no memory of previous sessions.
+The evidence file must let Claude review cold — no questions needed.
 
-**Every evidence file contains:**
-
+Required contents:
 ```
 Task ID and one-paragraph description
 Feature type
-Every file created or changed, with the reason for each
+Every file created or changed, with the reason
 Pre-build gap list — CLOSED / OPEN / DEFERRED
 Full NFR audit output from /quality
 Verbatim command output — lint, typecheck, tests
 What was not checked and why
-Shortcuts taken, each with the upgrade trigger
+Shortcuts with upgrade triggers
 Branch name and base commit hash
 ```
-
-If any item is missing, the task is not ready for review.
 
 ---
 
 ## Keeping agentkit up to date
 
-To update agentkit in any project:
-
 ```bash
 curl -sSL https://raw.githubusercontent.com/Sathvik1533/agentkit/main/install.sh | bash
 ```
 
-Run this at the project root. It overwrites the standards files with the latest version. Your `AGENTS.md`, `.cursorrules`, and project files are not overwritten — only the files inside `docs/agent-standards/`.
+Overwrites only `docs/agent-standards/` files. Never touches your project files.
 
 ---
 
 ## Repository
 
-**Owner:** Sathvik1533
-**Visibility:** public
-**Source:** https://github.com/Sathvik1533/agentkit
+**Owner:** Sathvik1533 · **License:** MIT · **Visibility:** public
+https://github.com/Sathvik1533/agentkit
 
-Standards evolve as projects evolve. Every change to this repo must come from a real gap encountered in a real task — not a theoretical improvement. No change ships without being tested in an actual agent session first.
+Every change must come from a real gap in a real task.
+No theoretical improvements. No change ships untested.
