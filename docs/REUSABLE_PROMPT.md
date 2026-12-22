@@ -32,9 +32,37 @@ If those files do not exist in this repo, fetch the latest from:
 
 ---
 
-STEP 0 — WEIGHT AND DEPTH DECISION
+STEP 0 — PRACTICE MODE (always first)
 
-Classify the task weight before anything else:
+Before weight, before code, classify the concept:
+
+  HANDS-ON = the concept only clicks when I do something myself.
+             Use when: runtime behaviour, state/sequence/timing,
+             HIGH weight tasks, or a concept I misunderstood before.
+
+             Give me a PRE-CODE EXERCISE before showing any code:
+             - "Draw the states and transitions on paper."
+             - "Before I show the code, answer: what happens if X?"
+             - "Trace this data flow yourself first."
+             Wait for my attempt. Correct it. Then show the code.
+             Then give the BREAK-AND-UNDERSTAND exercise after.
+
+  THEORETICAL = understanding why it exists is enough.
+               Use when: simple one-rule concept, already owned
+               in a previous task, or LOW weight mechanical change.
+               Explain once. No pre-code exercise. No break exercise.
+
+  Default when unsure: HANDS-ON.
+  A redundant exercise costs 5 minutes.
+  A gap in understanding costs hours in production.
+
+  State the practice mode and one sentence of reasoning.
+
+---
+
+STEP 0b — WEIGHT AND DEPTH DECISION
+
+Classify the task weight after practice mode:
 
   LOW    = mechanical, low risk.
            Rename, config change, constant update.
