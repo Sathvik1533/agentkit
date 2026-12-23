@@ -237,11 +237,115 @@ DURING (MEDIUM and HIGH — per file)
   Which NFR items this file addresses.
   COVERED (file + line or test name) or OPEN (what is missing).
 
-  TEST CASES
-  Automated: test name + what it proves + why in production.
-  Real-world: "[user role in this product] does [action].
-  System does [response]. Test proves [guarantee]."
-  Use this project's actual domain and user roles.
+  TEST CASES — ALL SIX CATEGORIES, EVERY TASK, NO EXCEPTIONS
+
+  Every file, every feature, every weight level requires all six.
+  Not "some of these." All six. Every time.
+  If a category genuinely cannot apply, state why in one sentence.
+  Silence is not acceptable — omission means the gap is invisible.
+
+  1. UNIT TESTS
+     Test one function or module in complete isolation.
+     No network. No database. No other module.
+     Every input path tested: valid, invalid, boundary, null,
+     undefined, wrong type, too long, too short, empty.
+     Every output path tested: success shape, every error shape.
+     Name format: "[function] returns [result] when [condition]"
+
+  2. INTEGRATION TESTS
+     Test two or more real modules working together.
+     No mocks for the parts being integrated — real instances.
+     Mock only the parts outside the integration boundary
+     (external APIs, the database if testing logic only).
+     Name format: "[module A] + [module B] — [what is verified]"
+
+  3. AUTOMATED TEST CASES
+     Repeatable, deterministic, runs in CI on every push.
+     No manual steps. No "run this by hand to verify."
+     Every automated test must pass with the exact same result
+     on every machine, every run, forever.
+     If a test is flaky (sometimes passes, sometimes fails),
+     it is broken — fix or delete it.
+
+  4. EDGE CASE TESTS
+     The inputs and states that actually break systems in production.
+     Minimum edge cases to cover every time:
+       null, undefined, empty string, whitespace-only string
+       zero, negative number, number at exact limit, one over limit
+       very long string (at MAX and MAX+1)
+       wrong type at runtime (number where string expected, etc.)
+       concurrent or duplicate requests
+       network drops mid-operation
+       app killed mid-operation
+       expired or missing credentials
+     Name format: "[function/feature] handles [edge case] correctly"
+
+  5. REAL-WORLD SCENARIO TESTS
+     Use this exact format every time, no shortcuts:
+
+       SCENARIO: [named user role] does [specific action]
+                 in [specific context — not "the app"].
+       SYSTEM:   The system does [exact response].
+       PROVES:   This test proves [specific guarantee] holds
+                 even when [edge case or failure condition].
+       WITHOUT:  If this test did not exist, [what would ship
+                 broken] and [what the user would experience].
+
+     Minimum per feature type:
+       PURE-LOGIC    one per validation rule + one per output path
+       UI-COMPONENT  one per visible state: loading, empty, error,
+                     offline, retry, success
+       API-CLIENT    one per response code: 200, 401, 404, 429,
+                     5xx, timeout, network drop
+       AUTH-FLOW     one per session state: valid, expired, revoked,
+                     refreshed, restored after restart
+       BACKGROUND    one per job outcome: success, timeout, retry,
+                     duplicate, user isolation failure
+
+  6. NFR TESTS
+     Every non-functional requirement that applies to this feature
+     must have at least one test that proves it is satisfied.
+     NFR tests are not optional — they are what separates code
+     that works in development from code that works in production.
+
+     Minimum NFR tests per feature type:
+       ALL TYPES
+         → test that no network call or storage write occurs
+           when the feature contract says there should be none
+           (source-scan test, same pattern as K1 GAP-10)
+         → test that bad input never causes an unhandled throw
+         → test that error messages contain no stack traces
+           or internal codes
+
+       UI-COMPONENT
+         → test that the loading state renders within 100ms
+           of a pending async operation
+         → test that touch targets meet 44pt / 48dp minimum
+         → test that the component renders correctly with
+           accessibility text scaling at 200%
+
+       API-CLIENT
+         → test that every call has a timeout defined
+         → test that a 429 response triggers backoff,
+           not an immediate retry
+         → test that credentials never appear in logged output
+
+       AUTH-FLOW
+         → test that an expired token redirects to login,
+           not a 500 error
+         → test that a revoked session is detected on the
+           next request, not served from cache
+         → test that no token value appears in any log,
+           error message, or console.log output
+
+       BACKGROUND
+         → test that running the job twice produces the
+           same result (idempotency)
+         → test that the job state is persisted before
+           the job starts, not after it ends
+
+     Every NFR test result goes into the evidence file.
+     "It probably works" is not evidence. A passing test is.
 
 ---
 
