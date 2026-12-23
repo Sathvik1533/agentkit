@@ -283,6 +283,41 @@ Overwrites only `docs/agent-standards/` files. Never touches your project files.
 
 ---
 
+## Standards raised after Claude's first production review
+
+These rules were added after Claude reviewed K1 and found specific gaps.
+They apply to every task in every project using agentkit.
+
+**Rule 1 — Touched files must match the task exactly.**
+Every task has a named list of allowed files. Only those files change
+on that branch. If a file not in the list needs changing, stop and
+ask the owner. Infrastructure changes (AGENTS.md, CLAUDE.md, project
+config) go on a separate branch with explicit owner approval.
+
+**Rule 2 — String checks are not enough for URL validation.**
+`url.startsWith('https://')` and `afterScheme.trim() === ''` are
+insufficient. Use `new URL(url)` and check `parsed.hostname.trim() === ''`.
+The URL constructor catches malformed URLs that string checks miss.
+Note: `https:///host/path` (triple-slash) is spec-compliant per the
+JS URL spec — `hostname` = "host". Do not add a test expecting it to fail.
+
+**Rule 3 — A gap is CLOSED only when a named test proves it.**
+Evidence files must name the exact test that closes each gap.
+"Handled in code" without a test is OPEN, not CLOSED.
+The test must have failed before the fix and passed after.
+
+**Rule 4 — No home-directory paths in evidence files.**
+Evidence files are public repo documents. `~/.agents/`, `~/.kiro/`,
+and machine-specific paths mean nothing to other reviewers.
+Use repo-relative paths only.
+
+**Rule 5 — NFR source-scan tests are structural checks, not behaviour tests.**
+Tests that read the source file and assert absence of banned strings
+prove structure, not runtime behaviour. Label them clearly as structural
+checks. They count toward NFR coverage, not toward functional test count.
+
+---
+
 ## Repository
 
 **Owner:** Sathvik1533 · **License:** MIT · **Visibility:** public
